@@ -1,0 +1,224 @@
+---
+title: "Getting Started with Next.js: A Complete Guide"
+excerpt: "Learn how to build modern web applications with Next.js, from basic setup to advanced features like server-side rendering and static generation."
+publishedAt: "2024-01-15"
+updatedAt: "2024-01-15"
+author:
+  name: "John Doe"
+  email: "john@example.com"
+  image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=face"
+category: "nextjs"
+tags: ["nextjs", "react", "javascript", "web-development"]
+featuredImage: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&h=400&fit=crop"
+locale: "en"
+seo:
+  title: "Getting Started with Next.js - Complete Guide"
+  description: "Master Next.js development with our comprehensive guide covering setup, routing, SSR, and deployment."
+  keywords: ["nextjs", "react", "javascript", "tutorial"]
+---
+
+# Getting Started with Next.js: A Complete Guide
+
+Next.js is a powerful React framework that enables you to build full-stack web applications with ease. In this comprehensive guide, we'll walk through everything you need to know to get started with Next.js.
+
+## What is Next.js?
+
+Next.js is a React framework that provides:
+
+- **Server-side rendering (SSR)**
+- **Static site generation (SSG)**
+- **Incremental static regeneration (ISR)**
+- **API routes**
+- **File-based routing**
+- **Built-in CSS and Sass support**
+- **TypeScript support**
+
+## Prerequisites
+
+Before we begin, make sure you have:
+
+- Node.js 18.17 or later
+- npm, yarn, or pnpm
+- Basic knowledge of React and JavaScript
+
+## Installation
+
+Create a new Next.js project using the following command:
+
+```bash
+npx create-next-app@latest my-nextjs-app
+```
+
+This will create a new directory with all the necessary files and dependencies.
+
+## Project Structure
+
+A typical Next.js project structure looks like this:
+
+```
+my-nextjs-app/
+├── app/                 # App Router (Next.js 13+)
+│   ├── layout.tsx     # Root layout
+│   ├── page.tsx       # Home page
+│   └── globals.css    # Global styles
+├── public/            # Static assets
+├── components/        # React components
+├── lib/              # Utility functions
+├── next.config.js    # Next.js configuration
+└── package.json      # Dependencies
+```
+
+## Creating Your First Page
+
+In Next.js 13+ with the App Router, pages are created using the `page.tsx` file:
+
+```tsx
+// app/page.tsx
+export default function HomePage() {
+  return (
+    <div>
+      <h1>Welcome to Next.js!</h1>
+      <p>This is my first Next.js page.</p>
+    </div>
+  )
+}
+```
+
+## Routing
+
+Next.js uses file-based routing. Here's how it works:
+
+### Basic Routes
+
+- `app/page.tsx` → `/`
+- `app/about/page.tsx` → `/about`
+- `app/blog/page.tsx` → `/blog`
+
+### Dynamic Routes
+
+- `app/blog/[slug]/page.tsx` → `/blog/hello-world`
+
+### Nested Routes
+
+- `app/blog/[slug]/edit/page.tsx` → `/blog/hello-world/edit`
+
+## Data Fetching
+
+Next.js provides several methods for data fetching:
+
+### Server Components (Recommended)
+
+```tsx
+// app/blog/page.tsx
+async function getPosts() {
+  const res = await fetch('https://api.example.com/posts')
+  return res.json()
+}
+
+export default async function BlogPage() {
+  const posts = await getPosts()
+  
+  return (
+    <div>
+      {posts.map(post => (
+        <article key={post.id}>
+          <h2>{post.title}</h2>
+          <p>{post.excerpt}</p>
+        </article>
+      ))}
+    </div>
+  )
+}
+```
+
+### Client Components
+
+```tsx
+'use client'
+
+import { useState, useEffect } from 'react'
+
+export default function ClientComponent() {
+  const [data, setData] = useState(null)
+  
+  useEffect(() => {
+    fetch('/api/posts')
+      .then(res => res.json())
+      .then(setData)
+  }, [])
+  
+  return <div>{/* Your component */}</div>
+}
+```
+
+## Styling
+
+Next.js supports multiple styling approaches:
+
+### CSS Modules
+
+```css
+/* styles/Button.module.css */
+.button {
+  background: blue;
+  color: white;
+  padding: 10px 20px;
+  border-radius: 4px;
+}
+```
+
+```tsx
+import styles from './Button.module.css'
+
+export default function Button() {
+  return <button className={styles.button}>Click me</button>
+}
+```
+
+### Tailwind CSS
+
+```tsx
+export default function Button() {
+  return (
+    <button className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">
+      Click me
+    </button>
+  )
+}
+```
+
+## Deployment
+
+Next.js applications can be deployed to various platforms:
+
+### Vercel (Recommended)
+
+1. Push your code to GitHub
+2. Connect your repository to Vercel
+3. Deploy automatically
+
+### Other Platforms
+
+- Netlify
+- AWS Amplify
+- DigitalOcean App Platform
+- Self-hosted
+
+## Best Practices
+
+1. **Use Server Components by default**
+2. **Implement proper error boundaries**
+3. **Optimize images with Next.js Image component**
+4. **Use TypeScript for better development experience**
+5. **Implement proper SEO with metadata**
+6. **Use environment variables for configuration**
+
+## Conclusion
+
+Next.js is an excellent choice for building modern web applications. Its powerful features, excellent developer experience, and strong ecosystem make it a top choice for React developers.
+
+Start building your next project with Next.js today!
+
+---
+
+*This article was written by John Doe, a senior developer with 5+ years of experience in React and Next.js development.*

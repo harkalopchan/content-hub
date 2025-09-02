@@ -1,0 +1,695 @@
+---
+title: "Node.js Intermediate Course: Mastering Advanced Concepts"
+excerpt: "Take your Node.js skills to the next level with this comprehensive intermediate course covering async programming, design patterns, testing, and performance optimization."
+publishedAt: "2024-01-25"
+updatedAt: "2024-01-25"
+author:
+  name: "Alex Chen"
+  email: "alex@example.com"
+  image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=face"
+category: "nodejs"
+tags: ["nodejs", "javascript", "backend", "async", "testing", "performance"]
+featuredImage: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&h=400&fit=crop"
+locale: "en"
+seo:
+  title: "Node.js Intermediate Course - Advanced Concepts & Best Practices"
+  description: "Master intermediate Node.js concepts including async programming, design patterns, testing strategies, and performance optimization techniques."
+  keywords: ["nodejs", "javascript", "backend", "async", "testing", "performance"]
+---
+
+# Node.js Intermediate Course: Mastering Advanced Concepts
+
+Welcome to the Node.js Intermediate Course! If you've mastered the basics of Node.js and are ready to dive deeper into advanced concepts, this comprehensive guide will take your skills to the next level.
+
+## Prerequisites
+
+Before starting this course, you should be comfortable with:
+
+- **JavaScript fundamentals** (ES6+ features)
+- **Basic Node.js concepts** (modules, file system, HTTP)
+- **Async programming** (callbacks, promises)
+- **Package management** (npm/yarn)
+
+## Advanced Async Programming
+
+### Understanding Event Loop Deep Dive
+
+The Node.js event loop is the core of its non-blocking I/O model. Let's explore how it works:
+
+```javascript
+// Understanding the event loop phases
+console.log('1. Script execution starts');
+
+setTimeout(() => {
+  console.log('2. Timer callback');
+}, 0);
+
+setImmediate(() => {
+  console.log('3. Immediate callback');
+});
+
+Promise.resolve().then(() => {
+  console.log('4. Promise microtask');
+});
+
+process.nextTick(() => {
+  console.log('5. NextTick microtask');
+});
+
+console.log('6. Script execution ends');
+```
+
+### Advanced Promise Patterns
+
+Master complex promise scenarios:
+
+```javascript
+// Promise.all() - Wait for all promises
+const fetchUserData = async (userIds) => {
+  try {
+    const promises = userIds.map(id => fetch(`/api/users/${id}`));
+    const responses = await Promise.all(promises);
+    return await Promise.all(responses.map(r => r.json()));
+  } catch (error) {
+    console.error('One or more requests failed:', error);
+  }
+};
+
+// Promise.race() - First to complete wins
+const timeoutPromise = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+const fetchWithTimeout = async (url, timeoutMs = 5000) => {
+  const fetchPromise = fetch(url);
+  const timeout = timeoutPromise(timeoutMs);
+  
+  return Promise.race([fetchPromise, timeout]);
+};
+
+// Promise.allSettled() - Wait for all to settle
+const processMultipleTasks = async (tasks) => {
+  const results = await Promise.allSettled(tasks);
+  
+  const successful = results.filter(r => r.status === 'fulfilled');
+  const failed = results.filter(r => r.status === 'rejected');
+  
+  return { successful, failed };
+};
+```
+
+### Async Iterators and Generators
+
+Modern async patterns for handling streams:
+
+```javascript
+// Async generator for pagination
+async function* paginateData(url, pageSize = 10) {
+  let page = 1;
+  let hasMore = true;
+  
+  while (hasMore) {
+    const response = await fetch(`${url}?page=${page}&size=${pageSize}`);
+    const data = await response.json();
+    
+    if (data.items.length === 0) {
+      hasMore = false;
+    } else {
+      yield data.items;
+      page++;
+    }
+  }
+}
+
+// Using async iterators
+const processAllPages = async () => {
+  for await (const items of paginateData('/api/products')) {
+    console.log(`Processing ${items.length} items`);
+    // Process items...
+  }
+};
+```
+
+## Design Patterns in Node.js
+
+### Factory Pattern
+
+Create objects without specifying their exact class:
+
+```javascript
+class DatabaseConnection {
+  constructor(config) {
+    this.config = config;
+  }
+  
+  connect() {
+    console.log(`Connecting to ${this.config.host}:${this.config.port}`);
+  }
+}
+
+class DatabaseFactory {
+  static createConnection(type, config) {
+    switch (type) {
+      case 'mysql':
+        return new DatabaseConnection({ ...config, driver: 'mysql' });
+      case 'postgresql':
+        return new DatabaseConnection({ ...config, driver: 'postgresql' });
+      case 'mongodb':
+        return new DatabaseConnection({ ...config, driver: 'mongodb' });
+      default:
+        throw new Error(`Unsupported database type: ${type}`);
+    }
+  }
+}
+
+// Usage
+const mysqlConnection = DatabaseFactory.createConnection('mysql', {
+  host: 'localhost',
+  port: 3306,
+  database: 'myapp'
+});
+```
+
+### Observer Pattern
+
+Implement event-driven architecture:
+
+```javascript
+class EventEmitter {
+  constructor() {
+    this.events = {};
+  }
+  
+  on(event, listener) {
+    if (!this.events[event]) {
+      this.events[event] = [];
+    }
+    this.events[event].push(listener);
+  }
+  
+  emit(event, ...args) {
+    if (this.events[event]) {
+      this.events[event].forEach(listener => listener(...args));
+    }
+  }
+  
+  off(event, listenerToRemove) {
+    if (this.events[event]) {
+      this.events[event] = this.events[event].filter(
+        listener => listener !== listenerToRemove
+      );
+    }
+  }
+}
+
+// Usage example
+const userService = new EventEmitter();
+
+userService.on('userCreated', (user) => {
+  console.log(`New user created: ${user.email}`);
+  // Send welcome email
+});
+
+userService.on('userCreated', (user) => {
+  console.log(`User ${user.id} added to analytics`);
+  // Track user signup
+});
+
+userService.emit('userCreated', { id: 1, email: 'user@example.com' });
+```
+
+### Middleware Pattern
+
+Build flexible request processing pipelines:
+
+```javascript
+class MiddlewareManager {
+  constructor() {
+    this.middleware = [];
+  }
+  
+  use(middleware) {
+    this.middleware.push(middleware);
+  }
+  
+  async execute(context) {
+    let index = 0;
+    
+    const next = async () => {
+      if (index < this.middleware.length) {
+        const currentMiddleware = this.middleware[index++];
+        await currentMiddleware(context, next);
+      }
+    };
+    
+    await next();
+  }
+}
+
+// Middleware examples
+const logger = async (req, next) => {
+  console.log(`${new Date().toISOString()} - ${req.method} ${req.url}`);
+  await next();
+  console.log(`Response time: ${Date.now() - req.startTime}ms`);
+};
+
+const auth = async (req, next) => {
+  if (!req.headers.authorization) {
+    throw new Error('Unauthorized');
+  }
+  req.user = await validateToken(req.headers.authorization);
+  await next();
+};
+
+const rateLimiter = async (req, next) => {
+  const key = `rate_limit:${req.ip}`;
+  const requests = await redis.incr(key);
+  
+  if (requests === 1) {
+    await redis.expire(key, 60); // 1 minute window
+  }
+  
+  if (requests > 100) {
+    throw new Error('Rate limit exceeded');
+  }
+  
+  await next();
+};
+
+// Usage
+const app = new MiddlewareManager();
+app.use(logger);
+app.use(auth);
+app.use(rateLimiter);
+```
+
+## Testing Strategies
+
+### Unit Testing with Jest
+
+Comprehensive testing setup:
+
+```javascript
+// userService.test.js
+const UserService = require('./userService');
+const Database = require('./database');
+
+// Mock the database
+jest.mock('./database');
+
+describe('UserService', () => {
+  let userService;
+  let mockDatabase;
+  
+  beforeEach(() => {
+    mockDatabase = new Database();
+    userService = new UserService(mockDatabase);
+  });
+  
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+  
+  describe('createUser', () => {
+    it('should create a user successfully', async () => {
+      const userData = {
+        email: 'test@example.com',
+        password: 'password123',
+        name: 'Test User'
+      };
+      
+      mockDatabase.createUser.mockResolvedValue({
+        id: 1,
+        ...userData,
+        createdAt: new Date()
+      });
+      
+      const result = await userService.createUser(userData);
+      
+      expect(mockDatabase.createUser).toHaveBeenCalledWith(userData);
+      expect(result).toHaveProperty('id');
+      expect(result.email).toBe(userData.email);
+    });
+    
+    it('should throw error for invalid email', async () => {
+      const userData = {
+        email: 'invalid-email',
+        password: 'password123',
+        name: 'Test User'
+      };
+      
+      await expect(userService.createUser(userData))
+        .rejects
+        .toThrow('Invalid email format');
+    });
+  });
+});
+```
+
+### Integration Testing
+
+Test complete workflows:
+
+```javascript
+// integration.test.js
+const request = require('supertest');
+const app = require('../app');
+const { setupTestDatabase, cleanupTestDatabase } = require('./testUtils');
+
+describe('User API Integration', () => {
+  beforeAll(async () => {
+    await setupTestDatabase();
+  });
+  
+  afterAll(async () => {
+    await cleanupTestDatabase();
+  });
+  
+  describe('POST /api/users', () => {
+    it('should create user and return 201', async () => {
+      const userData = {
+        email: 'integration@test.com',
+        password: 'password123',
+        name: 'Integration Test User'
+      };
+      
+      const response = await request(app)
+        .post('/api/users')
+        .send(userData)
+        .expect(201);
+      
+      expect(response.body).toHaveProperty('id');
+      expect(response.body.email).toBe(userData.email);
+      expect(response.body).not.toHaveProperty('password');
+    });
+    
+    it('should return 400 for duplicate email', async () => {
+      const userData = {
+        email: 'duplicate@test.com',
+        password: 'password123',
+        name: 'Test User'
+      };
+      
+      // Create first user
+      await request(app)
+        .post('/api/users')
+        .send(userData);
+      
+      // Try to create duplicate
+      await request(app)
+        .post('/api/users')
+        .send(userData)
+        .expect(400);
+    });
+  });
+});
+```
+
+## Performance Optimization
+
+### Memory Management
+
+Optimize memory usage in Node.js applications:
+
+```javascript
+// Memory leak detection
+const { heapUsed, heapTotal } = process.memoryUsage();
+
+console.log(`Heap used: ${Math.round(heapUsed / 1024 / 1024 * 100) / 100} MB`);
+console.log(`Heap total: ${Math.round(heapTotal / 1024 / 1024 * 100) / 100} MB`);
+
+// WeakMap for caching without memory leaks
+class Cache {
+  constructor() {
+    this.cache = new WeakMap();
+  }
+  
+  set(key, value) {
+    this.cache.set(key, value);
+  }
+  
+  get(key) {
+    return this.cache.get(key);
+  }
+}
+
+// Stream processing for large files
+const fs = require('fs');
+const { Transform } = require('stream');
+
+class DataProcessor extends Transform {
+  constructor() {
+    super({ objectMode: true });
+  }
+  
+  _transform(chunk, encoding, callback) {
+    // Process chunk
+    const processed = this.processChunk(chunk);
+    this.push(processed);
+    callback();
+  }
+  
+  processChunk(chunk) {
+    // Your processing logic here
+    return chunk.toString().toUpperCase();
+  }
+}
+
+// Usage
+fs.createReadStream('large-file.txt')
+  .pipe(new DataProcessor())
+  .pipe(fs.createWriteStream('processed-file.txt'));
+```
+
+### Caching Strategies
+
+Implement effective caching:
+
+```javascript
+class CacheManager {
+  constructor() {
+    this.cache = new Map();
+    this.ttl = new Map();
+  }
+  
+  set(key, value, ttlMs = 60000) {
+    this.cache.set(key, value);
+    this.ttl.set(key, Date.now() + ttlMs);
+  }
+  
+  get(key) {
+    if (!this.cache.has(key)) {
+      return null;
+    }
+    
+    const expiry = this.ttl.get(key);
+    if (Date.now() > expiry) {
+      this.delete(key);
+      return null;
+    }
+    
+    return this.cache.get(key);
+  }
+  
+  delete(key) {
+    this.cache.delete(key);
+    this.ttl.delete(key);
+  }
+  
+  // Cleanup expired entries
+  cleanup() {
+    const now = Date.now();
+    for (const [key, expiry] of this.ttl.entries()) {
+      if (now > expiry) {
+        this.delete(key);
+      }
+    }
+  }
+}
+
+// Redis caching with fallback
+class RedisCache {
+  constructor(redisClient) {
+    this.redis = redisClient;
+  }
+  
+  async get(key) {
+    try {
+      const value = await this.redis.get(key);
+      return value ? JSON.parse(value) : null;
+    } catch (error) {
+      console.error('Redis get error:', error);
+      return null;
+    }
+  }
+  
+  async set(key, value, ttl = 3600) {
+    try {
+      await this.redis.setex(key, ttl, JSON.stringify(value));
+    } catch (error) {
+      console.error('Redis set error:', error);
+    }
+  }
+}
+```
+
+## Security Best Practices
+
+### Input Validation and Sanitization
+
+Protect against common vulnerabilities:
+
+```javascript
+const Joi = require('joi');
+const xss = require('xss');
+
+// Input validation schema
+const userSchema = Joi.object({
+  email: Joi.string().email().required(),
+  password: Joi.string().min(8).pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/).required(),
+  name: Joi.string().min(2).max(50).required(),
+  age: Joi.number().integer().min(13).max(120).optional()
+});
+
+// Sanitization middleware
+const sanitizeInput = (req, res, next) => {
+  if (req.body) {
+    Object.keys(req.body).forEach(key => {
+      if (typeof req.body[key] === 'string') {
+        req.body[key] = xss(req.body[key]);
+      }
+    });
+  }
+  next();
+};
+
+// Rate limiting
+const rateLimit = require('express-rate-limit');
+
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // limit each IP to 100 requests per windowMs
+  message: 'Too many requests from this IP'
+});
+
+// CORS configuration
+const cors = require('cors');
+
+const corsOptions = {
+  origin: process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3000'],
+  credentials: true,
+  optionsSuccessStatus: 200
+};
+```
+
+## Error Handling and Logging
+
+### Centralized Error Handling
+
+Implement robust error management:
+
+```javascript
+class AppError extends Error {
+  constructor(message, statusCode, isOperational = true) {
+    super(message);
+    this.statusCode = statusCode;
+    this.isOperational = isOperational;
+    this.status = `${statusCode}`.startsWith('4') ? 'fail' : 'error';
+    
+    Error.captureStackTrace(this, this.constructor);
+  }
+}
+
+// Error handling middleware
+const errorHandler = (err, req, res, next) => {
+  err.statusCode = err.statusCode || 500;
+  err.status = err.status || 'error';
+  
+  if (process.env.NODE_ENV === 'development') {
+    res.status(err.statusCode).json({
+      status: err.status,
+      error: err,
+      message: err.message,
+      stack: err.stack
+    });
+  } else {
+    // Production error response
+    if (err.isOperational) {
+      res.status(err.statusCode).json({
+        status: err.status,
+        message: err.message
+      });
+    } else {
+      // Programming or unknown errors
+      console.error('ERROR 💥', err);
+      res.status(500).json({
+        status: 'error',
+        message: 'Something went wrong!'
+      });
+    }
+  }
+};
+
+// Async error wrapper
+const catchAsync = (fn) => {
+  return (req, res, next) => {
+    Promise.resolve(fn(req, res, next)).catch(next);
+  };
+};
+```
+
+## Deployment and Monitoring
+
+### Production Configuration
+
+Set up for production deployment:
+
+```javascript
+// config/production.js
+module.exports = {
+  port: process.env.PORT || 3000,
+  database: {
+    url: process.env.DATABASE_URL,
+    ssl: process.env.NODE_ENV === 'production'
+  },
+  redis: {
+    url: process.env.REDIS_URL
+  },
+  logging: {
+    level: 'info',
+    format: 'json'
+  },
+  security: {
+    bcryptRounds: 12,
+    jwtSecret: process.env.JWT_SECRET,
+    sessionSecret: process.env.SESSION_SECRET
+  }
+};
+
+// Health check endpoint
+app.get('/health', (req, res) => {
+  res.status(200).json({
+    status: 'OK',
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime(),
+    memory: process.memoryUsage(),
+    version: process.env.npm_package_version
+  });
+});
+```
+
+## Conclusion
+
+This intermediate Node.js course covers essential advanced concepts that will make you a more proficient Node.js developer. Remember to:
+
+- **Practice regularly** with real-world projects
+- **Stay updated** with the latest Node.js features
+- **Contribute to open source** to gain experience
+- **Read the source code** of popular Node.js libraries
+
+The journey to becoming a Node.js expert is ongoing, but with these concepts under your belt, you're well-equipped to tackle complex backend challenges!
+
+## Resources
+
+- [Node.js Official Documentation](https://nodejs.org/docs/)
+- [Express.js Best Practices](https://expressjs.com/en/advanced/best-practices-performance.html)
+- [Node.js Design Patterns](https://github.com/nodejs/node/wiki/Design-Patterns)
+- [Testing Node.js Applications](https://nodejs.org/en/docs/guides/testing-and-debugging/)
